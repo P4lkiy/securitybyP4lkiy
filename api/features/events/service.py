@@ -3,6 +3,7 @@ from .schemas import EventCreate, EventConfirm, EventResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, update
 from datetime import datetime, timezone, timedelta
+from core.redis import redis_client
 
 async def create_event(db: AsyncSession, event: EventCreate, deviceid:int):
     event_db = Event(
@@ -38,6 +39,9 @@ async def confirm_event(db:AsyncSession, user_id: int, event_id:int):
         )
     )
     await db.commit()
+
+    await redis_client.delete("notification:cooldown")
+
     return event
 
 async def delete_old_events(db:AsyncSession):

@@ -3,24 +3,25 @@ from .schemas import UserCreateAdmin, UserCreateTelegram
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from core.security import hash_password
-
+from sqlalchemy import delete as sql_delete
+from models.monitoring import MonitoringSession
+from models.event import Event
 
 
 async def telegram_auth(db: AsyncSession, user: UserCreateTelegram ):
     result = await db.execute(select(User).where(User.telegram_id == user.telegram_id))
     existing_user = result.scalar_one_or_none()
-    if existing_user:
-        return existing_user
-    db_user = User(
-        telegram_id=user.telegram_id,
-        name=user.name,
-        telegram_nickname=user.telegram_nickname,
-        role="member",
-    )
-    db.add(db_user)
+    
+    if not existing_user:
+        return None  # не в списке → отказ
+    
+    # обновляем nickname если изменился
+    existing_user.name = user.name
+    existing_user.telegram_nickname = user.telegram_nickname
+    
     await db.commit()
-    await db.refresh(db_user)
-    return db_user
+    await db.refresh(existing_user)
+    return existing_user
 
 async def user_register_by_admin(db: AsyncSession, user: UserCreateAdmin):
     result = await db.execute(select(User).where(User.email == user.email))
@@ -39,6 +40,20 @@ async def user_register_by_admin(db: AsyncSession, user: UserCreateAdmin):
     await db.refresh(db_user)
     return db_user
 
+async def create_invited_user(db: AsyncSession, telegram_id: int):
+    result = await db.execute(select(User).where(User.telegram_id == telegram_id))
+    existing = result.scalar_one_or_none()
+    if existing:
+        return None
+    db_user = User(
+        telegram_id=telegram_id,
+        name="",
+        role="member",
+    )
+    db.add(db_user)
+    await db.commit()
+    await db.refresh(db_user)
+    return db_user
 
 async def get_user_by_email(db: AsyncSession, email: str):
     result = await db.execute(select(User).where(User.email == email))
@@ -61,6 +76,18 @@ async def delete_user(db: AsyncSession, user_id: int):
     user = result.scalar_one_or_none()
     if not user:
         return False
+    
+    await db.execute(
+        sql_delete(MonitoringSession).where(
+            (MonitoringSession.activated_by == user_id) |
+            (MonitoringSession.deactivated_by == user_id)
+        )
+    )
+
+    await db.execute(
+        sql_delete(Event).where(Event.confirmed_by == user_id)
+    )
+
     await db.delete(user)
     await db.commit()
     return True

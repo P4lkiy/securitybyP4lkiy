@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
-from .service import delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid
+from .service import create_invited_user, delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid
 from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, TelegramLogin
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.dependencies import get_db, get_current_owner
@@ -20,6 +20,8 @@ async def user_registration_for_admin(user: UserCreateAdmin, db: AsyncSession = 
 @router.post("/register/telegram",  response_model=Token, status_code=201)
 async def user_auth_by_telegram(user: UserCreateTelegram, db: AsyncSession = Depends(get_db)):
     db_user = await telegram_auth(user=user, db=db)
+    if not db_user:
+        raise HTTPException(status_code=403, detail="Access denied")
     token = create_access_token(user_id=db_user.id, expires_delta=5256000)
     return {"access_token": token, "token_type":"bearer"}
     
@@ -60,3 +62,10 @@ async def user_delete(user_id: int, db: AsyncSession = Depends(get_db), owner = 
     if not user:
         raise HTTPException(status_code=404, detail="User didnt found, or you are not a owner")
     return {"messege":"Deleted"}
+
+@router.post("/users/invite", response_model=UserResponse, status_code=201)
+async def invite_user(telegram_id: int, db: AsyncSession = Depends(get_db), owner=Depends(get_current_owner)):
+    db_user = await create_invited_user(db=db, telegram_id=telegram_id)
+    if not db_user:
+        raise HTTPException(status_code=400, detail="User already exists")
+    return db_user

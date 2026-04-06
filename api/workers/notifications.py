@@ -63,7 +63,7 @@ async def notify_sensor_event(ctx, event_id: int, attempt: int = 1):
         elif media.type == "video":
             text += f"\nВидео: {media.url}"
     
-    text += f"\nПодтвердите: /confirm_{event_id}"
+    text += f"\nПодтвердите: /confirm"
 
     users = await get_all_telegram_users()
     for user in users:
