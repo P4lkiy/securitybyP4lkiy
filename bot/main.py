@@ -8,6 +8,7 @@ from aiogram.fsm.storage.redis import RedisStorage
 from handlers.auth import router as auth_router
 from handlers.monitoring import router as monitoring_router
 from handlers.events import router as events_router
+from handlers.settings import router as settings_router
 
 logging.basicConfig(level=logging.INFO)
 
@@ -23,6 +24,7 @@ async def main():
     dp.include_router(auth_router)
     dp.include_router(monitoring_router)
     dp.include_router(events_router)
+    dp.include_router(settings_router)
     
     await dp.start_polling(bot)
 

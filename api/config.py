@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     redis_url: str = "redis://localhost:6379"
     telegram_bot_token: str
+    owner_secret_code: str
     
 
 

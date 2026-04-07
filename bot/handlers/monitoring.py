@@ -104,3 +104,8 @@ async def monitoring_status(callback: CallbackQuery, state: FSMContext):
         f"📊 Статус охраны: <b>{status}</b>",
         reply_markup=monitoring_keyboard()
     )
+
+@router.callback_query(MonitoringCallback.filter(F.action == "back"))
+async def monitoring_back(callback: CallbackQuery):
+    await callback.answer()
+    await callback.message.delete()

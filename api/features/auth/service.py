@@ -6,6 +6,7 @@ from core.security import hash_password
 from sqlalchemy import delete as sql_delete
 from models.monitoring import MonitoringSession
 from models.event import Event
+from config import settings
 
 
 async def telegram_auth(db: AsyncSession, user: UserCreateTelegram ):
@@ -24,6 +25,9 @@ async def telegram_auth(db: AsyncSession, user: UserCreateTelegram ):
     return existing_user
 
 async def user_register_by_admin(db: AsyncSession, user: UserCreateAdmin):
+    if user.secret_code != settings.owner_secret_code:
+        return None
+
     result = await db.execute(select(User).where(User.email == user.email))
     existing_user = result.scalar_one_or_none()
     if existing_user:
@@ -40,7 +44,7 @@ async def user_register_by_admin(db: AsyncSession, user: UserCreateAdmin):
     await db.refresh(db_user)
     return db_user
 
-async def create_invited_user(db: AsyncSession, telegram_id: int):
+async def create_invited_user(db: AsyncSession, telegram_id: int, role: str = "member"):
     result = await db.execute(select(User).where(User.telegram_id == telegram_id))
     existing = result.scalar_one_or_none()
     if existing:
@@ -48,7 +52,7 @@ async def create_invited_user(db: AsyncSession, telegram_id: int):
     db_user = User(
         telegram_id=telegram_id,
         name="",
-        role="member",
+        role=role,
     )
     db.add(db_user)
     await db.commit()
@@ -71,7 +75,9 @@ async def get_users(db: AsyncSession):
     result = await db.execute(select(User))
     return result.scalars().all()
 
-async def delete_user(db: AsyncSession, user_id: int):
+async def delete_user(db: AsyncSession, user_id: int, current_user_id: int):
+    if user_id == current_user_id:
+        return None
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:

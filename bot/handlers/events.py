@@ -64,3 +64,8 @@ async def confirm_from_command(message: Message, state: FSMContext):
     api = APIClient(token=token)
     await api.confirm_all_events()
     await message.delete()
+
+@router.callback_query(EventCallback.filter(F.action == "back"))
+async def events_back(callback: CallbackQuery):
+    await callback.answer()
+    await callback.message.delete()

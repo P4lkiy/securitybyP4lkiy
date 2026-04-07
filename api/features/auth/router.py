@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from .service import create_invited_user, delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid
-from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, TelegramLogin
+from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, UserInvite
 from sqlalchemy.ext.asyncio import AsyncSession
-from core.dependencies import get_db, get_current_owner
+from core.dependencies import get_db, get_current_owner, get_current_user
 from core.security import verify_password, create_access_token
+from models import User
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 async def user_registration_for_admin(user: UserCreateAdmin, db: AsyncSession = Depends(get_db)):
     db_user = await user_register_by_admin(user=user, db=db)
     if not db_user:
-        raise HTTPException(status_code=400, detail="Email already ecsist")
+        raise HTTPException(status_code=400, detail="Invalid secret code or email already exists")
     return db_user
 
 
@@ -58,14 +59,20 @@ async def users_get( db: AsyncSession = Depends(get_db), owner = Depends(get_cur
 
 @router.delete("/user/{user_id}")
 async def user_delete(user_id: int, db: AsyncSession = Depends(get_db), owner = Depends(get_current_owner)):
-    user = await delete_user(db=db, user_id=user_id)
+    user = await delete_user(db=db, user_id=user_id, current_user_id=owner.id)
+    if user is None:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
     if not user:
         raise HTTPException(status_code=404, detail="User didnt found, or you are not a owner")
     return {"messege":"Deleted"}
 
 @router.post("/users/invite", response_model=UserResponse, status_code=201)
-async def invite_user(telegram_id: int, db: AsyncSession = Depends(get_db), owner=Depends(get_current_owner)):
-    db_user = await create_invited_user(db=db, telegram_id=telegram_id)
+async def invite_user(user: UserInvite, db: AsyncSession = Depends(get_db), owner=Depends(get_current_owner)):
+    db_user = await create_invited_user(db=db, telegram_id=user.telegram_id, role=user.role)
     if not db_user:
         raise HTTPException(status_code=400, detail="User already exists")
     return db_user
+
+@router.get("/users/me", response_model=UserResponse)
+async def get_me(current_user: User = Depends(get_current_user)):
+    return current_user

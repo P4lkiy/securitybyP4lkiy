@@ -10,6 +10,7 @@ class UserCreateAdmin(BaseModel):
     email: EmailStr
     name: str
     password: str
+    secret_code: str
     
 
 class UserResponse(BaseModel):
@@ -32,3 +33,7 @@ class TokenData(BaseModel):
     
 class TelegramLogin(BaseModel):
     telegram_id: int
+
+class UserInvite(BaseModel):
+    telegram_id: int
+    role: str = "member"  # member или owner

@@ -75,3 +75,37 @@ class APIClient:
             return False
         await self._confirm_event(event_id=unconfirmed[-1]["id"])
         return True
+    
+    async def invite_user(self, telegram_id: int, role: str = "member"):
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.base_url}/auth/users/invite",
+                json={"telegram_id": telegram_id, "role": role},
+                headers=self._headers()
+            )
+            return response.json()
+
+    async def get_me(self):
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{self.base_url}/auth/users/me",
+                headers=self._headers()
+            )
+            return response.json()
+
+    async def get_users(self):
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{self.base_url}/auth/users",
+                headers=self._headers()
+            )
+        return response.json()
+    
+
+    async def delete_user(self, user_id: int):
+        async with httpx.AsyncClient() as client:
+            response = await client.delete(
+                f"{self.base_url}/auth/user/{user_id}",
+                headers=self._headers()
+            )
+            return response.json()
