@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from .service import create_invited_user, delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid
 from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, UserInvite
@@ -6,11 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.dependencies import get_db, get_current_owner, get_current_user
 from core.security import verify_password, create_access_token
 from models import User
+from core.limiter import limiter
+
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 @router.post("/register/admin",  response_model=UserResponse, status_code=201)
-async def user_registration_for_admin(user: UserCreateAdmin, db: AsyncSession = Depends(get_db)):
+@limiter.limit("3/minute")
+async def user_registration_for_admin(request: Request, user: UserCreateAdmin, db: AsyncSession = Depends(get_db)):
     db_user = await user_register_by_admin(user=user, db=db)
     if not db_user:
         raise HTTPException(status_code=400, detail="Invalid secret code or email already exists")
@@ -28,7 +31,8 @@ async def user_auth_by_telegram(user: UserCreateTelegram, db: AsyncSession = Dep
     
 
 @router.post("/login", response_model=Token)
-async def user_login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/minute")
+async def user_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
     db_user = await get_user_by_email(email=form_data.username, db=db)
     if not db_user:
         raise HTTPException(status_code=401, detail="Email or password is not correct")

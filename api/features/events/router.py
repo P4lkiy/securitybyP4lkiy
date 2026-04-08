@@ -6,10 +6,12 @@ from core.dependencies import get_current_owner, get_db, get_current_user, get_c
 from models import User, Device
 from features.monitoring.service import get_monitoring_status
 from workers.notifications import send_to_all_users
+from core.limiter import limiter
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
 @router.post("", response_model=EventResponse, status_code=201)
+@limiter.limit("30/minute")
 async def event_create(request: Request, event: EventCreate, db: AsyncSession = Depends(get_db), device: Device = Depends(get_current_device)):
     
     monitoring = await get_monitoring_status(db=db)
