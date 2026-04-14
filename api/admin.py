@@ -49,6 +49,16 @@ class UserAdmin(ModelView, model=User):
     name_plural = "Пользователи"
     icon = "fa-solid fa-users"
 
+    # только просмотр и удаление
+    can_create = True
+    can_edit = True
+    can_delete = True
+
+    form_create_rules = ["telegram_id", "role"]
+    form_edit_rules = ["name", "email", "telegram_id", "telegram_nickname", "role", "is_active"]
+    
+
+
 class DeviceAdmin(ModelView, model=Device):
     column_list = [Device.id, Device.name, Device.is_online, Device.last_seen, Device.created_at]
     column_searchable_list = [Device.name]
@@ -56,6 +66,9 @@ class DeviceAdmin(ModelView, model=Device):
     name = "Устройство"
     name_plural = "Устройства"
     icon = "fa-solid fa-camera"
+    can_create = False
+    can_edit = False
+    can_delete = True
 
 class EventAdmin(ModelView, model=Event):
     column_list = [Event.id, Event.type, Event.device_id, Event.is_confirmed, Event.confirmed_by, Event.created_at]
@@ -64,6 +77,9 @@ class EventAdmin(ModelView, model=Event):
     name = "Событие"
     name_plural = "События"
     icon = "fa-solid fa-bell"
+    can_create = False
+    can_edit = False
+    can_delete = True
 
 class MediaAdmin(ModelView, model=Media):
     column_list = [Media.id, Media.event_id, Media.type, Media.url, Media.created_at]
@@ -71,6 +87,9 @@ class MediaAdmin(ModelView, model=Media):
     name = "Медиафайл"
     name_plural = "Медиафайлы"
     icon = "fa-solid fa-photo-film"
+    can_create = False
+    can_edit = False
+    can_delete = True
 
 class MonitoringSessionAdmin(ModelView, model=MonitoringSession):
     column_list = [MonitoringSession.id, MonitoringSession.is_active, MonitoringSession.activated_by, MonitoringSession.activated_at, MonitoringSession.deactivated_by, MonitoringSession.deactivated_at]
@@ -78,3 +97,6 @@ class MonitoringSessionAdmin(ModelView, model=MonitoringSession):
     name = "Сессия мониторинга"
     name_plural = "Сессии мониторинга"
     icon = "fa-solid fa-shield"
+    can_create = False
+    can_edit = False
+    can_delete = False
