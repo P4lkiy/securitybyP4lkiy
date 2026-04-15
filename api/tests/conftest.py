@@ -6,9 +6,13 @@ from main import app
 from core.dependencies import get_db
 from config import settings
 from core.limiter import limiter
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, patch, MagicMock
+
+mock_redis = AsyncMock()
+mock_redis.enqueue_job = AsyncMock()
 
 patch('features.monitoring.router.send_to_all_users', new=AsyncMock()).start()
+patch('features.events.router.send_to_all_users', new=AsyncMock()).start()
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
 
@@ -22,6 +26,7 @@ async def override_get_db():
 @pytest_asyncio.fixture(autouse=True)
 async def setup_database():
     limiter.enabled = False
+    app.state.redis = mock_redis 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
