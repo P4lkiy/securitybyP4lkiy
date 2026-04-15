@@ -13,7 +13,7 @@ router = APIRouter(prefix="/monitoring", tags=["Monitoring"])
 async def monitor_activation(background_tasks:BackgroundTasks, db: AsyncSession = Depends(get_db), user:User = Depends(get_current_user)):
     result = await activate_monitoring(db=db, user_id=user.id)
     if not result:
-        raise HTTPException(status_code=402, detail="Monitoring is already activated")
+        raise HTTPException(status_code=400, detail="Monitoring is already activated")
     background_tasks.add_task(send_to_all_users, "Охрана активирована")
     return result
 
@@ -21,7 +21,7 @@ async def monitor_activation(background_tasks:BackgroundTasks, db: AsyncSession 
 async def monitor_deactivation(background_tasks:BackgroundTasks, db: AsyncSession = Depends(get_db), user:User = Depends(get_current_user)):
     result = await deactivate_monitoring(db=db, user_id=user.id)
     if not result:
-        raise HTTPException(status_code=402, detail="No active monitorings")
+        raise HTTPException(status_code=400, detail="No active monitorings")
     background_tasks.add_task(send_to_all_users, "Охрана дективирована")
     return result
 
