@@ -7,6 +7,7 @@ from sqlalchemy import delete as sql_delete
 from models.monitoring import MonitoringSession
 from models.event import Event
 from config import settings
+from core.telegram import send_to_all_users
 
 
 async def telegram_auth(db: AsyncSession, user: UserCreateTelegram ):
@@ -103,3 +104,6 @@ async def get_users_with_telegram(db: AsyncSession):
         select(User).where(User.telegram_id != None)
     )
     return result.scalars().all()
+
+async def broadcast_message(text: str):
+    await send_to_all_users(text)

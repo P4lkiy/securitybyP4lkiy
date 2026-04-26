@@ -109,3 +109,12 @@ class APIClient:
                 headers=self._headers()
             )
             return response.json()
+        
+    async def broadcast(self, text: str):
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.base_url}/auth/broadcast",
+                json={"text": text},
+                headers=self._headers()
+            )
+            return response.json()

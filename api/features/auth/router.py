@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
 from fastapi.security import OAuth2PasswordRequestForm
-from .service import create_invited_user, delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid
-from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, UserInvite
+from .service import create_invited_user, delete_user, user_register_by_admin,get_users, telegram_auth, get_user_by_email, get_user_by_id, get_user_by_telegramid , broadcast_message
+from .schemas import Token, UserResponse, UserCreateAdmin, UserCreateTelegram, UserInvite, BroadcastSchema
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.dependencies import get_db, get_current_owner, get_current_user
 from core.security import verify_password, create_access_token
@@ -80,3 +80,12 @@ async def invite_user(user: UserInvite, db: AsyncSession = Depends(get_db), owne
 @router.get("/users/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+@router.post("/broadcast")
+async def broadcast(
+    data: BroadcastSchema,
+    background_tasks: BackgroundTasks,
+    owner: User = Depends(get_current_owner)
+):
+    background_tasks.add_task(broadcast_message, data.text)
+    return {"message": "Broadcast sent"}

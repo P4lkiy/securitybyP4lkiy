@@ -97,6 +97,12 @@ def settings_keyboard():
                 callback_data=SettingsCallback(action="back").pack()
             )
         ],
+        [
+            InlineKeyboardButton(
+                text="📢 Отправить сообщение всем",
+                callback_data=SettingsCallback(action="broadcast").pack()
+            )
+        ],
         
     ])
 
@@ -125,3 +131,11 @@ def users_list_keyboard(users: list):
         )
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def broadcast_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text="❌ Отмена",
+            callback_data=SettingsCallback(action="back").pack()
+        )
+    ]])

@@ -8,6 +8,7 @@ router = Router()
 
 @router.message(F.text == "🔒 Охрана")
 async def monitoring_menu(message: Message, state: FSMContext):
+    await state.set_state(None) 
     data = await state.get_data()
     token = data.get("token")
     

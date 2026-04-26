@@ -9,6 +9,7 @@ router = Router()
 
 @router.message(F.text == "📋 События")
 async def events_menu(message: Message, state: FSMContext):
+    await state.set_state(None) 
     data = await state.get_data()
     token = data.get("token")
     

@@ -37,3 +37,7 @@ class TelegramLogin(BaseModel):
 class UserInvite(BaseModel):
     telegram_id: int
     role: str = "member"  # member или owner
+
+    
+class BroadcastSchema(BaseModel):
+    text: str
